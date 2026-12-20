@@ -223,6 +223,18 @@ This plugin satisfies installation prerequisites of the GPU Statistics plugin fr
 <FILE Run="/bin/bash">
 <INLINE>
 
+fail() {
+#Keep plugin and settings if it was already installed and try again on next boot
+if grep -q "first_installation=false" "&plugin;/settings.cfg"; then
+  rm -f &packages;/${KERNEL_V%%-*}/*
+  /usr/local/emhttp/plugins/dynamix/scripts/notify -e "Nvidia Driver" -d "Couldn't install Nvidia ${OS}driver for Kernel ${KERNEL_V}, trying again on next boot" -i "alert" -l "/Settings/nvidia-driver"
+  exit 0
+fi
+removepkg &name;-&version;
+rm -rf &plugin; &emhttp;
+exit 1
+}
+
 download() {
 #Download Nvidia Driver Package
 if wget -q -nc --show-progress --progress=bar:force:noscroll -O "&packages;/${KERNEL_V%%-*}/${LAT_PACKAGE}" "${DL_URL}/${LAT_PACKAGE}" ; then
@@ -231,9 +243,7 @@ if wget -q -nc --show-progress --progress=bar:force:noscroll -O "&packages;/${KE
     echo
     echo "-----ERROR - ERROR - ERROR - ERROR - ERROR - ERROR - ERROR - ERROR - ERROR------"
     echo "--------------------------------CHECKSUM ERROR!---------------------------------"
-    removepkg &name;-&version;
-    rm -rf &plugin; &emhttp;
-    exit 1
+    fail
   fi
   echo
   if [ "${LEGACY_DRV}" == "true" ]; then
@@ -245,9 +255,7 @@ if wget -q -nc --show-progress --progress=bar:force:noscroll -O "&packages;/${KE
 else
   echo
   echo "--------------Can't download Nvidia ${OS}Driver Package v$(echo $LAT_PACKAGE | cut -d '-' -f2)-----------------"
-  removepkg &name;-&version;
-  rm -rf &plugin; &emhttp;
-  exit 1
+  fail
 fi
 }
 
@@ -268,9 +276,7 @@ if [ -z "$LAT_PACKAGE" ]; then
     echo
     echo "-----ERROR - ERROR - ERROR - ERROR - ERROR - ERROR - ERROR - ERROR - ERROR------"
     echo "---Can't get latest Nvidia ${OS}driver version and found no installed local driver---"
-    removepkg &name;-&version;
-    rm -rf &plugin; &emhttp;
-    exit 1
+    fail
   else
     LAT_PACKAGE=${CUR_V}
   fi
@@ -288,9 +294,7 @@ if ! ls -1 &packages;/${KERNEL_V%%-*}/ | grep -q "${PACKAGE}" ; then
     echo "There are no GitHub API calls left for your IP."
     echo "The limit will be reset at: ${RESET}"
     echo
-    removepkg &name;-&version;
-    rm -rf &plugin; &emhttp;
-    exit 1
+    fail
   fi
   get_version
   echo
